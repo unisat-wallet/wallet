@@ -1,3 +1,6 @@
+// prettier-ignore -- load order matters: this import MUST stay first so the
+// onInstalled listener is registered before any wasm-bearing import is evaluated.
+import './runtime/earlyInstall'; // registers onInstalled before any wasm-bearing import
 import log from 'loglevel';
 
 import { initPlatformEnv } from '@/shared/initPlatformEnv';
