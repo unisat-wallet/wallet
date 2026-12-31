@@ -2,10 +2,10 @@ import type { DecodedPsbtInput, ToSignData } from '../types'
 
 const SIGHASH_OUTPUT_MASK = 0x03
 const SIGHASH_DEFAULT = 0x00
-const SIGHASH_ALL = 0x01
+export const SIGHASH_ALL = 0x01
 const SIGHASH_NONE = 0x02
-const SIGHASH_SINGLE = 0x03
-const SIGHASH_ANYONECANPAY = 0x80
+export const SIGHASH_SINGLE = 0x03
+export const SIGHASH_ANYONECANPAY = 0x80
 
 const DEFINED_SIGHASH_TYPES = new Set([
   SIGHASH_DEFAULT,
