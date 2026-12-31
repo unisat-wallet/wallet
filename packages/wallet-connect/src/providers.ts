@@ -6,6 +6,8 @@ import type { BtcBalance } from './types';
 export interface UnisatWalletProvider {
   isApp?: boolean;
   isTokenPocket?: boolean;
+  /** Whether users can review and sign several transactions with inscriptions or tokens at once */
+  readonly supportsAssetMultiSign?: boolean;
   getAccounts(): Promise<string[]>;
   requestAccounts(): Promise<string[]>;
   getNetwork(): Promise<string>;
