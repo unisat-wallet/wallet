@@ -118,6 +118,11 @@ export {
 } from './useAlkanesBalanceCardLogic'
 
 export { useSignMessageLogic, type SignMessageProps } from './useSignMessageLogic'
+export {
+  SignBundlePhase,
+  type SignBundleProgress,
+  type SignPsbtBundleLogic,
+} from './useSignPsbtBundleLogic'
 export { useSignPsbtLogic, type SignPsbtProps } from './useSignPsbtLogic'
 export type { PsbtLocalInfo } from '@unisat/wallet-shared'
 

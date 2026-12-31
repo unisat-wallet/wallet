@@ -3675,5 +3675,38 @@
   "rgb_asset_deprecated": { "message": "非推奨" },
   "rgb_asset_deprecated_description": { "message": "この資産は非推奨です。別の送金を行う前に資産 ID を確認してください。" },
   "rgb_non_standard_send_title": { "message": "Send a non-standard NIA asset?" },
-  "rgb_non_standard_send_description": { "message": "This asset does not meet the RGB NIA metadata standard. Strict RGB wallets may reject the transfer. Reissuing a standard asset is recommended." }
+  "rgb_non_standard_send_description": { "message": "This asset does not meet the RGB NIA metadata standard. Strict RGB wallets may reject the transfer. Reissuing a standard asset is recommended." },
+  "sign_bundle_checking": {
+    "message": "トランザクションを確認中"
+  },
+  "sign_bundle_signing": {
+    "message": "トランザクションに署名中"
+  },
+  "sign_bundle_progress": {
+    "message": "{done} / {total}"
+  },
+  "sign_bundle_you_send": {
+    "message": "送るもの"
+  },
+  "sign_bundle_you_receive": {
+    "message": "受け取るもの"
+  },
+  "sign_bundle_amount_unknown": {
+    "message": "金額が不明です。開いて確認してください"
+  },
+  "sign_bundle_may_come_back": {
+    "message": "一部は戻る場合があります。開いて確認してください。"
+  },
+  "sign_bundle_not_checked": {
+    "message": "確認できませんでした"
+  },
+  "sign_bundle_sign_failed": {
+    "message": "トランザクション {index} に署名できませんでした"
+  },
+  "sign_bundle_expired": {
+    "message": "このリクエストには署名できなくなりました"
+  },
+  "sign_bundle_expired_description": {
+    "message": "アカウント、ネットワーク、またはリクエストが変更されました。拒否して、サイトからやり直してください。"
+  }
 }
