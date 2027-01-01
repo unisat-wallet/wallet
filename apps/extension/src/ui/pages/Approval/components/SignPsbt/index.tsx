@@ -37,6 +37,8 @@ import MultiSignDisclaimerModal from './components/MultiSignDisclaimerModal';
 import { OutputsList } from './components/OutputsList';
 import PsbtDataSection from './components/PsbtDataSection';
 import { SignPsbtSection } from './components/Section';
+import { SignBundle } from './components/SignBundle';
+import { SignProgress } from './components/SignProgress';
 import { getIncrementalListResetKey } from './components/useIncrementalList';
 
 const ITEM_HEIGHT = 72 + 8; // item height + margin top
@@ -123,6 +125,9 @@ export default function SignPsbt(props: SignPsbtProps) {
 
     disclaimerVisible,
     localPsbtSummary,
+    quickSignProgress,
+    bundle,
+    isBundleReview,
 
     // state
     isAllSigned,
@@ -197,6 +202,14 @@ export default function SignPsbt(props: SignPsbtProps) {
   }
 
   // condition render
+  if (quickSignProgress) {
+    return (
+      <Layout>
+        <SignProgress title={t('sign_bundle_signing')} progress={quickSignProgress} />
+      </Layout>
+    );
+  }
+
   if (showLoading) {
     return <LoadingPage />;
   }
@@ -226,6 +239,12 @@ export default function SignPsbt(props: SignPsbtProps) {
         onCancel={onColdWalletSigningBack}
         header={header}
       />
+    );
+  }
+
+  if (showMultiSignView && isBundleReview) {
+    return (
+      <SignBundle header={header} bundle={bundle} items={multiSignList} onReject={onClickBack} />
     );
   }
 

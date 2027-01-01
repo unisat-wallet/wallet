@@ -112,8 +112,10 @@ try {
 
 **Additional Note**
 
-- Batch signing can improve user experience, but it also introduces security risks. Therefore, we require users to review the transaction details one by one before signing.
-  We do provide a convenient "Sign All" button, but it's currently only available for trusted applications. If you need this feature, please open an issue to apply for access.
+- Local wallets can review and sign multiple transactions together when inscriptions or tokens are detected, or when the asset lookup fails. Individual transactions may show "Amount unknown" or "Couldn't be checked". Critical risks and unreadable transactions prevent signing the whole bundle.
+- When the asset lookup finds no assets, local wallets show a disclaimer before "Sign all".
+- Hardware, cold and read-only wallets still review transactions individually.
+- `window.unisat.supportsAssetMultiSign` is `true` in wallet versions that support this review. Any site can check it.
 
 ### pushPsbt
 

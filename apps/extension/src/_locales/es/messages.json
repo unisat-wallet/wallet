@@ -3664,5 +3664,38 @@
   "rgb_asset_deprecated": { "message": "Obsoleto" },
   "rgb_asset_deprecated_description": { "message": "Este activo ha quedado obsoleto. Verifica el ID del activo antes de realizar otra transferencia." },
   "rgb_non_standard_send_title": { "message": "Send a non-standard NIA asset?" },
-  "rgb_non_standard_send_description": { "message": "This asset does not meet the RGB NIA metadata standard. Strict RGB wallets may reject the transfer. Reissuing a standard asset is recommended." }
+  "rgb_non_standard_send_description": { "message": "This asset does not meet the RGB NIA metadata standard. Strict RGB wallets may reject the transfer. Reissuing a standard asset is recommended." },
+  "sign_bundle_checking": {
+    "message": "Comprobando las transacciones"
+  },
+  "sign_bundle_signing": {
+    "message": "Firmando las transacciones"
+  },
+  "sign_bundle_progress": {
+    "message": "{done} de {total}"
+  },
+  "sign_bundle_you_send": {
+    "message": "Envías"
+  },
+  "sign_bundle_you_receive": {
+    "message": "Recibes"
+  },
+  "sign_bundle_amount_unknown": {
+    "message": "Importe desconocido, ábrela para comprobarlo"
+  },
+  "sign_bundle_may_come_back": {
+    "message": "Una parte puede volver. Ábrela para comprobarlo."
+  },
+  "sign_bundle_not_checked": {
+    "message": "No se pudo comprobar"
+  },
+  "sign_bundle_sign_failed": {
+    "message": "No se pudo firmar la transacción {index}"
+  },
+  "sign_bundle_expired": {
+    "message": "Esta solicitud ya no se puede firmar"
+  },
+  "sign_bundle_expired_description": {
+    "message": "La cuenta, la red o la solicitud ha cambiado. Recházala y vuelve a empezar desde el sitio."
+  }
 }

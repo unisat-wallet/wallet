@@ -195,6 +195,236 @@ describe('batch PSBT asset analysis', () => {
   })
 })
 
+describe('PSBT bundle checks', () => {
+  const own = bitcoin.payments.p2wpkh({
+    pubkey: Buffer.from(validCompressedPubkey, 'hex'),
+    network: bitcoin.networks.bitcoin,
+  })
+  const foreign = bitcoin.payments.p2wpkh({ hash: Buffer.alloc(20, 2) })
+  const createRequest = () => ({
+    psbtHex: new bitcoin.Psbt({ network: bitcoin.networks.bitcoin })
+      .addInput({
+        hash: '11'.repeat(32),
+        index: 0,
+        sighashType: 0x81,
+        witnessUtxo: { script: own.output!, value: 546 },
+      })
+      .addOutput({ script: own.output!, value: 50_000 })
+      .addOutput({ script: foreign.output!, value: 700 })
+      .toHex(),
+    toSignInputs: [{ index: 0, publicKey: validCompressedPubkey, sighashTypes: [0x81] }],
+    autoFinalized: false,
+  })
+  const createWallet = () => {
+    const wallet = new WalletController()
+    vi.spyOn(wallet, 'getNetworkType').mockReturnValue(NetworkType.MAINNET)
+    vi.spyOn(wallet, 'getCurrentAccount').mockResolvedValue({
+      address: own.address,
+      pubkey: validCompressedPubkey,
+      type: KeyringType.HdKeyring,
+    } as any)
+    return wallet
+  }
+
+  beforeEach(() => {
+    vi.mocked(walletApiService.bitcoin.getFeeSummary).mockRejectedValue(new Error('offline'))
+    vi.mocked(walletApiService.bitcoin.getUtxoAssetsByOutpoints).mockRejectedValue(
+      new Error('offline')
+    )
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it('reads the account, amounts and signing modes although every request fails', async () => {
+    const summary = await createWallet().analyzeLocalPsbts([createRequest()])
+
+    expect(summary).toMatchObject({
+      hasAssets: false,
+      account: {
+        address: own.address,
+        pubkey: validCompressedPubkey,
+        chainType: ChainType.BITCOIN_MAINNET,
+      },
+    })
+    expect(summary.items[0]!.signingDetails).toEqual({
+      inputs: [
+        {
+          txid: '11'.repeat(32),
+          vout: 0,
+          value: 546,
+          sighashType: 0x81,
+          isToSign: true,
+          address: own.address,
+          isMine: true,
+        },
+      ],
+      outputs: [
+        {
+          script: own.output!.toString('hex'),
+          address: own.address,
+          value: 50_000,
+          isMine: true,
+        },
+        {
+          script: foreign.output!.toString('hex'),
+          address: foreign.address,
+          value: 700,
+          isMine: false,
+        },
+      ],
+    })
+  })
+
+  it('reads whose coins the inputs are, and leaves the address empty when there is none', async () => {
+    const request = createRequest()
+    const psbt = bitcoin.Psbt.fromHex(request.psbtHex)
+    const scripts = [own.output!, foreign.output!, Buffer.from('51', 'hex')]
+    scripts.forEach((script, index) =>
+      psbt.addInput({ hash: '22'.repeat(32), index, witnessUtxo: { script, value: 546 } })
+    )
+    psbt.addInput({ hash: '33'.repeat(32), index: 0 })
+    psbt.addOutput({ script: Buffer.from('6a0101', 'hex'), value: 0 })
+    const summary = await createWallet().analyzeLocalPsbts([{ ...request, psbtHex: psbt.toHex() }])
+    const { inputs, outputs } = summary.items[0]!.signingDetails!
+    const owners = inputs.slice(1).map(({ address, isMine, isToSign }) => [address, isMine, isToSign])
+    expect(owners).toEqual([
+      [own.address, true, false],
+      [foreign.address, false, false],
+      ['', false, false],
+      ['', false, false],
+    ])
+    expect(outputs[2]).toMatchObject({ address: '', isMine: false })
+  })
+
+  it('owns nothing without an account', async () => {
+    const wallet = createWallet()
+    vi.mocked(wallet.getCurrentAccount).mockRejectedValue(new Error('locked'))
+    const summary = await wallet.analyzeLocalPsbts([createRequest()])
+    expect(summary.account).toBeUndefined()
+    const { inputs, outputs } = summary.items[0]!.signingDetails!
+    expect([...inputs, ...outputs].some(({ isMine }) => isMine)).toBe(false)
+  })
+
+  it('reports a PSBT that cannot be read without signing details', async () => {
+    const summary = await createWallet().analyzeLocalPsbts([
+      { ...createRequest(), psbtHex: '70736274ff' },
+    ])
+    expect(summary.items[0]).toMatchObject({ parseError: true })
+    expect(summary.items[0]!.signingDetails).toBeUndefined()
+  })
+
+  it('tells failed asset lookups apart from empty ones, when every PSBT can be read', async () => {
+    const lookUp = vi.mocked(walletApiService.bitcoin.getUtxoAssetsByOutpoints)
+    const unknown = { hasAssets: false, hasUnknownAssets: true }
+    const none = { ...unknown, hasUnknownAssets: false }
+    const addInput = (sign: boolean) => {
+      const request = createRequest()
+      const psbt = bitcoin.Psbt.fromHex(request.psbtHex).addInput({
+        hash: '22'.repeat(32),
+        index: 0,
+        witnessUtxo: { script: own.output!, value: 546 },
+      })
+      const toSignInputs = [0, 1].map(index => ({ ...request.toSignInputs[0]!, index }))
+      return {
+        ...request,
+        psbtHex: psbt.toHex(),
+        toSignInputs: toSignInputs.slice(0, sign ? 2 : 1),
+      }
+    }
+    const analyze = (...requests: ReturnType<typeof createRequest>[]) =>
+      createWallet().analyzeLocalPsbts(requests)
+
+    lookUp.mockRejectedValue(new Error('get txo failed'))
+    expect(await analyze(createRequest(), addInput(true))).toMatchObject(unknown)
+    expect(await analyze(createRequest(), addInput(false))).toMatchObject(unknown)
+    expect(
+      await analyze(createRequest(), { ...createRequest(), psbtHex: '70736274ff' })
+    ).toMatchObject(none)
+
+    lookUp.mockResolvedValue([])
+    expect(await analyze(createRequest(), addInput(true))).toMatchObject(none)
+    expect(await analyze(createRequest(), addInput(false))).toMatchObject(none)
+  })
+
+  it('knows that assets are unknown when only a later lookup fails', async () => {
+    const psbt = new bitcoin.Psbt({ network: bitcoin.networks.bitcoin })
+    const inputs = Array.from({ length: 101 }, (_, index) => ({
+      index,
+      publicKey: validCompressedPubkey,
+    }))
+    inputs.forEach(({ index }) =>
+      psbt.addInput({
+        hash: '11'.repeat(32),
+        index,
+        witnessUtxo: { script: own.output!, value: 546 },
+      })
+    )
+    vi.mocked(walletApiService.bitcoin.getUtxoAssetsByOutpoints).mockResolvedValueOnce([])
+    expect(
+      await createWallet().analyzeLocalPsbts([
+        { psbtHex: psbt.toHex(), toSignInputs: inputs, autoFinalized: false },
+      ])
+    ).toMatchObject({ hasAssets: false, hasUnknownAssets: true })
+  })
+
+  describe('a purchase that is paid with a coin of its own bundle', () => {
+    const lookUp = vi.mocked(walletApiService.bitcoin.getUtxoAssetsByOutpoints)
+    const ART = `${'22'.repeat(32)}:0`
+    const createPurchase = () => {
+      const toSignInputs = [{ index: 0, publicKey: validCompressedPubkey }]
+      const prep = new bitcoin.Psbt({ network: bitcoin.networks.bitcoin })
+        .addInput({
+          hash: '11'.repeat(32),
+          index: 0,
+          witnessUtxo: { script: own.output!, value: 9_000 },
+        })
+        .addOutput({ script: own.output!, value: 8_800 })
+      const purchase = new bitcoin.Psbt({ network: bitcoin.networks.bitcoin })
+        .addInput({
+          hash: bitcoin.Transaction.fromBuffer(prep.data.getTransaction()).getId(),
+          index: 0,
+          witnessUtxo: { script: own.output!, value: 8_800 },
+        })
+        .addInput({
+          hash: '22'.repeat(32),
+          index: 0,
+          witnessUtxo: { script: foreign.output!, value: 546 },
+        })
+        .addOutput({ script: own.output!, value: 546 })
+      return [prep, purchase].map(psbt => ({
+        psbtHex: psbt.toHex(),
+        toSignInputs,
+        autoFinalized: false,
+      }))
+    }
+    beforeEach(() => void lookUp.mockClear())
+
+    it('has assets when the server knows every coin', async () => {
+      lookUp.mockImplementation(async outpoints =>
+        outpoints.map(outpoint => ({
+          txid: outpoint.slice(0, 64),
+          vout: Number(outpoint.slice(65)),
+          inscriptions: outpoint === ART ? ([{}] as any) : [],
+          runes: [],
+          alkanes: [],
+        }))
+      )
+      expect(await createWallet().analyzeLocalPsbts(createPurchase())).toMatchObject({
+        hasAssets: true,
+        hasUnknownAssets: false,
+      })
+    })
+
+    it('has unknown assets when the server does not, after a single lookup', async () => {
+      lookUp.mockRejectedValue(new Error('get txo failed'))
+      expect(await createWallet().analyzeLocalPsbts(createPurchase())).toMatchObject({
+        hasAssets: false,
+        hasUnknownAssets: true,
+      })
+      expect(lookUp).toHaveBeenCalledTimes(1)
+    })
+  })
+})
+
 describe('chain type validation', () => {
   it.each(['constructor', 'toString', 'valueOf', '__proto__'])(
     'rejects inherited object key %s before persistence',

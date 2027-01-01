@@ -5,17 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { useSignMessageLogic } from '../../src/ui-hooks/useSignMessageLogic'
 import { initTxInfo, useSignPsbtLogic } from '../../src/ui-hooks/useSignPsbtLogic'
-import { createHookTestHarness, createWalletMock } from './testHelpers'
-
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  let reject!: (reason?: unknown) => void
-  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise
-    reject = rejectPromise
-  })
-  return { promise, resolve, reject }
-}
+import { createHookTestHarness, createWalletMock, deferred } from './testHelpers'
 
 const session = {
   origin: 'https://dapp.example',

@@ -3651,6 +3651,12 @@ export class WalletController extends BaseController {
 
   analyzeLocalPsbts = async (toSignDatas: ToSignData[]): Promise<LocalPsbtSummary> => {
     const networkType = this.getNetworkType()
+    const chainType = this.getChainType()
+    // The analysis is still useful without the account, but its bundle can't be signed.
+    const account = await this.getCurrentAccount().catch(e => {
+      log.error('Failed to read the account for local PSBT analysis:', e)
+      return null
+    })
     let totalFee = 0
     let totalInput = 0
     let completedCount = 0
@@ -3703,6 +3709,7 @@ export class WalletController extends BaseController {
         for (const input of result.inputInfos) {
           outpointSet.add(`${input.txid}:${input.vout}`)
         }
+        const indexesToSign = new Set(toSignData.toSignInputs.map(input => input.index))
 
         items.push({
           inputCount: result.inputInfos.length,
@@ -3714,6 +3721,29 @@ export class WalletController extends BaseController {
           hasSighashNone: itemHasSighashNone,
           hasSighashSingle: itemHasSighashSingle,
           parseError: false,
+          signingDetails: {
+            inputs: result.inputInfos.map(
+              ({ txid, vout, value, sighashType, address }, index) => ({
+                txid,
+                vout,
+                value,
+                sighashType,
+                isToSign: indexesToSign.has(index),
+                // The decoder has a text for scripts without an address.
+                address: isValidAddress(address, networkType) ? address : '',
+                isMine: address === account?.address,
+              })
+            ),
+            outputs: decoder._psbt.txOutputs.map(({ script, value }) => {
+              const address = scriptPkToAddress(script, networkType)
+              return {
+                script: script.toString('hex'),
+                address,
+                value,
+                isMine: address === account?.address,
+              }
+            }),
+          },
         })
       } catch (e) {
         log.error('Local PSBT analysis failed:', e)
@@ -3735,6 +3765,7 @@ export class WalletController extends BaseController {
     // Phase 2: batch API calls to check asset coverage on inputs. The asset
     // lookup endpoint accepts at most 100 outpoints per request.
     let hasAssets = false
+    let hasUnknownAssets = false
     if (outpointSet.size > 0) {
       try {
         const outpoints = Array.from(outpointSet)
@@ -3753,6 +3784,8 @@ export class WalletController extends BaseController {
         }
       } catch (e) {
         log.warn('Failed to fetch UTXO assets for PSBT analysis:', e)
+        // One coin that isn't on chain yet fails the whole lookup.
+        hasUnknownAssets = parseErrorCount === 0
       }
     }
 
@@ -3764,7 +3797,11 @@ export class WalletController extends BaseController {
       hasSighashSingle,
       parseErrorCount,
       hasAssets,
+      hasUnknownAssets,
       items,
+      ...(account
+        ? { account: { address: account.address, pubkey: account.pubkey, chainType } }
+        : {}),
     }
   }
 

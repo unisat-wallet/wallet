@@ -37,6 +37,11 @@ describe('page provider private request surface', () => {
     expect(proxy.publicMethod).toBe(provider.publicMethod)
   })
 
+  it('tells sites that bundles with assets can be signed together', async () => {
+    await import('../../../apps/extension/src/content-script/pageProvider')
+    expect(window.unisat.supportsAssetMultiSign).toBe(true)
+  })
+
   it('keeps the raw provider private in Keplr API objects', async () => {
     const request = vi.fn().mockResolvedValue({
       signed: {

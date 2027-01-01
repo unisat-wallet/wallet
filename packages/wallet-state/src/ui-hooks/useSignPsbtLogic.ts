@@ -17,6 +17,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApproval, useI18n, useTools, useWallet } from 'src/context'
 import { useCurrentAccountCapabilities } from 'src/hooks'
 import { useAsyncEffect } from 'src/utils/ui-utils'
+import {
+  limitCheckTime,
+  SignBundlePhase,
+  useSignPsbtBundleLogic,
+  type SignBundleProgress,
+} from './useSignPsbtBundleLogic'
 
 interface InscriptionInfo {
   id: string
@@ -89,6 +95,7 @@ export function useSignPsbtLogic(props: SignPsbtProps) {
   )
   const [checkedWebsite, setCheckedWebsite] = useState<string | undefined>(undefined)
   const [isPsbtSigning, setIsPsbtSigning] = useState(false)
+  const [quickSignProgress, setQuickSignProgress] = useState<SignBundleProgress | null>(null)
   const [isPsbtRiskPopoverVisible, setIsPsbtRiskPopoverVisible] = useState(false)
   const [isKeystoneSigning, setIsKeystoneSigning] = useState(false)
   const [isColdWalletSigning, setIsColdWalletSigning] = useState(false)
@@ -194,14 +201,22 @@ export function useSignPsbtLogic(props: SignPsbtProps) {
     try {
       setLoading(true)
 
-      const decodedPsbt = await wallet.decodePsbt(
+      const answer = wallet.decodePsbt(
         currentToSignData.psbtHex,
         session?.origin || '',
         currentToSignData.toSignInputs
       )
-      decodedPsbtDatas.current[signingTxIndex] = decodedPsbt
+      decodedPsbtDatas.current[signingTxIndex] = await (isBundleReview
+        ? limitCheckTime(answer)
+        : answer)
+      bundle.onViewed(signingTxIndex, decodedPsbtDatas.current[signingTxIndex])
     } catch (e) {
       logger.error('Failed to decode PSBT data:', e)
+      if (isMultipleViewMode && accountCapabilities.signMethod === AccountSignMethod.Local) {
+        // The view has no way back without an answer.
+        tools.toastError(t('sign_bundle_not_checked'))
+        setSigningTxIndex(-1)
+      }
     } finally {
       setLoading(false)
     }
@@ -271,11 +286,29 @@ export function useSignPsbtLogic(props: SignPsbtProps) {
   const canSign =
     websiteCheckStatus === 'complete' && checkedWebsite === session?.origin && !isScammer
 
+  // Bundles that hold inscriptions or tokens, or may do so, get their own review and signing flow.
+  const needsBundleReview = (summary: LocalPsbtSummary | null) =>
+    accountCapabilities.signMethod === AccountSignMethod.Local &&
+    summary !== null &&
+    (summary.hasAssets || summary.hasUnknownAssets)
+  const bundle = useSignPsbtBundleLogic({
+    toSignDatas,
+    origin: session?.origin,
+    isReady:
+      isMultipleViewMode && canSign && !isPsbtSigning && needsBundleReview(localPsbtSummary),
+    localPsbtSummary,
+    handleConfirm,
+  })
+  const isBundleReview = bundle.phase !== SignBundlePhase.IDLE
+
   const isAllSigned = signedStates.every(state => state === SignState.SUCCESS)
   const signedCount = signedStates.filter(state => state === SignState.SUCCESS).length
 
   const defaultHandleCancel = () => rejectApproval()
-  const actualHandleCancel = handleCancel || defaultHandleCancel
+  const actualHandleCancel = () => {
+    bundle.close()
+    return (handleCancel || defaultHandleCancel)()
+  }
 
   const multiSignList = useMemo(() => {
     return toSignDatas.map((data, index) => {
@@ -372,15 +405,19 @@ export function useSignPsbtLogic(props: SignPsbtProps) {
         tools.toastError(t('sighash_none_detected'))
         return
       }
+      if (needsBundleReview(summary)) return
       if (summary.hasAssets) {
         tools.toastError(t('quick_sign_assets_detected'))
         return
       }
 
+      let done = 0
+      setQuickSignProgress({ done, total: toSignDatas.length })
       for (let i = 0; i < toSignDatas.length; i++) {
         try {
           const toSignData = toSignDatas[i]
           const signedData = await wallet.signPsbtV2(toSignData)
+          setQuickSignProgress({ done: ++done, total: toSignDatas.length })
           onSignedData(signedData, i)
         } catch (e) {
           signedStates[i] = SignState.FAILED
@@ -392,6 +429,7 @@ export function useSignPsbtLogic(props: SignPsbtProps) {
       // Individual signing failures have already been surfaced to the user.
     } finally {
       setIsPsbtSigning(false)
+      setQuickSignProgress(null)
       setDisclaimerVisible(false)
     }
   }
@@ -464,6 +502,7 @@ export function useSignPsbtLogic(props: SignPsbtProps) {
     // multiple mode
     const isAllSigned = signedStates.every(state => state === SignState.SUCCESS)
     if (isAllSigned) {
+      bundle.close()
       if (handleConfirm) {
         handleConfirm(signedDatas.current)
       } else {
@@ -538,6 +577,9 @@ export function useSignPsbtLogic(props: SignPsbtProps) {
 
     disclaimerVisible,
     localPsbtSummary,
+    quickSignProgress,
+    bundle,
+    isBundleReview,
 
     // data
     toSignDatas,

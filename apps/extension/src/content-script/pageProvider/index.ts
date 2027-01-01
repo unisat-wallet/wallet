@@ -13,6 +13,9 @@ import { announceWebRgbProvider, WebRgbProvider } from './webRgb';
 export { Interceptor };
 
 export class UnisatProvider extends EventEmitter {
+  /** Whether users can review and sign several transactions with inscriptions or tokens at once */
+  readonly supportsAssetMultiSign = true;
+
   private bitcoinAPI: BitcoinAPIMethods;
   public keplr: CosmosAPIMethods;
   /** Experimental, versioned-in-practice RGB dApp surface. */

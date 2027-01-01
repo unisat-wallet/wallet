@@ -3793,5 +3793,38 @@
   "rgb_asset_deprecated": { "message": "Deprecated" },
   "rgb_asset_deprecated_description": { "message": "This asset has been deprecated. Verify the asset ID before making another transfer." },
   "rgb_non_standard_send_title": { "message": "Send a non-standard NIA asset?" },
-  "rgb_non_standard_send_description": { "message": "This asset's ticker, name, or precision does not meet the RGB NIA standard. Strict RGB wallets may reject the transfer. The asset cannot be repaired because its Genesis is immutable; reissuing a standard asset is recommended." }
+  "rgb_non_standard_send_description": { "message": "This asset's ticker, name, or precision does not meet the RGB NIA standard. Strict RGB wallets may reject the transfer. The asset cannot be repaired because its Genesis is immutable; reissuing a standard asset is recommended." },
+  "sign_bundle_checking": {
+    "message": "Checking transactions"
+  },
+  "sign_bundle_signing": {
+    "message": "Signing transactions"
+  },
+  "sign_bundle_progress": {
+    "message": "{done} of {total}"
+  },
+  "sign_bundle_you_send": {
+    "message": "You send"
+  },
+  "sign_bundle_you_receive": {
+    "message": "You receive"
+  },
+  "sign_bundle_amount_unknown": {
+    "message": "Amount unknown, open it to check"
+  },
+  "sign_bundle_may_come_back": {
+    "message": "Some may come back. Open it to check."
+  },
+  "sign_bundle_not_checked": {
+    "message": "Couldn't be checked"
+  },
+  "sign_bundle_sign_failed": {
+    "message": "Transaction {index} couldn't be signed"
+  },
+  "sign_bundle_expired": {
+    "message": "This request can't be signed anymore"
+  },
+  "sign_bundle_expired_description": {
+    "message": "The account, network or request has changed. Reject it and start again from the site."
+  }
 }

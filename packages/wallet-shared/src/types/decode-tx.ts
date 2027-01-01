@@ -80,6 +80,24 @@ export interface ContractResult {
   isOwned: boolean
 }
 
+/** What the user is asked to sign, read from the PSBT itself. Amounts are in satoshis. */
+export interface PsbtSigningDetails {
+  inputs: {
+    txid: string
+    vout: number
+    value: number
+    /** undefined means the default, which signs every input and output */
+    sighashType: number | undefined
+    isToSign: boolean
+    /** Empty when the PSBT doesn't say */
+    address: string
+    /** Whether that is the address of the account that is asked to sign */
+    isMine: boolean
+  }[]
+  /** script: in hex. address: empty without one. isMine: pays the account that is asked to sign. */
+  outputs: { script: string; address: string; value: number; isMine: boolean }[]
+}
+
 export interface PsbtLocalInfo {
   inputCount: number
   outputCount: number
@@ -93,6 +111,8 @@ export interface PsbtLocalInfo {
   hasSighashNone: boolean
   hasSighashSingle: boolean
   parseError: boolean
+  /** Missing when the PSBT couldn't be read */
+  signingDetails?: PsbtSigningDetails
 }
 
 export interface LocalPsbtSummary {
@@ -106,6 +126,10 @@ export interface LocalPsbtSummary {
   parseErrorCount: number
   /** True if any input UTXO carries inscriptions, runes, or alkanes */
   hasAssets: boolean
+  /** The asset lookup failed, and every PSBT could be read */
+  hasUnknownAssets: boolean
   /** Per-PSBT decoded info for display in the multi-sign list */
   items: PsbtLocalInfo[]
+  /** The account and chain this summary was made for */
+  account?: { address: string; pubkey: string; chainType: string }
 }

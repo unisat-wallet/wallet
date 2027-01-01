@@ -94,7 +94,7 @@ const visibleRiskDetailTypes = [
   RiskType.RUNES_BURNING
 ];
 
-function getRiskContentKey(riskType: RiskType) {
+export function getRiskContentKey(riskType: RiskType) {
   switch (riskType) {
     case RiskType.SIGHASH_NONE:
       return {

@@ -3770,5 +3770,38 @@
   "rgb_asset_deprecated": { "message": "已棄用" },
   "rgb_asset_deprecated_description": { "message": "此資產已棄用。再次轉帳前請確認資產 ID。" },
   "rgb_non_standard_send_title": { "message": "要發送非標準 NIA 資產嗎？" },
-  "rgb_non_standard_send_description": { "message": "此資產的 ticker、名稱或精度不符合 RGB NIA 標準，嚴格驗證的 RGB 錢包可能拒絕接收。Genesis 不可變更，因此無法修復原資產，建議重新發行符合標準的資產。" }
+  "rgb_non_standard_send_description": { "message": "此資產的 ticker、名稱或精度不符合 RGB NIA 標準，嚴格驗證的 RGB 錢包可能拒絕接收。Genesis 不可變更，因此無法修復原資產，建議重新發行符合標準的資產。" },
+  "sign_bundle_checking": {
+    "message": "正在檢查交易"
+  },
+  "sign_bundle_signing": {
+    "message": "正在簽署交易"
+  },
+  "sign_bundle_progress": {
+    "message": "{done} / {total}"
+  },
+  "sign_bundle_you_send": {
+    "message": "您送出"
+  },
+  "sign_bundle_you_receive": {
+    "message": "您收到"
+  },
+  "sign_bundle_amount_unknown": {
+    "message": "金額未知，請開啟查看"
+  },
+  "sign_bundle_may_come_back": {
+    "message": "部分可能會退回，請開啟查看。"
+  },
+  "sign_bundle_not_checked": {
+    "message": "無法檢查"
+  },
+  "sign_bundle_sign_failed": {
+    "message": "無法簽署交易 {index}"
+  },
+  "sign_bundle_expired": {
+    "message": "此請求已無法簽署"
+  },
+  "sign_bundle_expired_description": {
+    "message": "帳戶、網路或請求已變更。請拒絕並從網站重新開始。"
+  }
 }
